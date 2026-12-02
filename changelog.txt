@@ -1,3 +1,8 @@
+26.3-10.0.3-fabric:
+- Added Arch, Gable Roof, Hexagonal Prism, and Wedge to the Shape Card.
+- Scan and Composition only appear in the shape picker on cards linked by the Scanner or Composer.
+- Restored the Builder’s current-block highlight with a bright outline.
+
 26.3-10.0.2-fabric:
 - Fixed the Builder using stale block targets after editing an installed Shape Card, which could place blocks outside the updated shape.
 

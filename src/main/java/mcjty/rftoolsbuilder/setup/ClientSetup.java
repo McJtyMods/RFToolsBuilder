@@ -3,6 +3,7 @@ package mcjty.rftoolsbuilder.setup;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.rendering.v1.BlockColorRegistry;
+import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents;
 import mcjty.rftoolsbuilder.RFToolsBuilder;
 import mcjty.rftoolsbuilder.shapes.ScanMeshRenderer;
 import mcjty.rftoolsbuilder.shapes.ScanPreviewRenderer;
@@ -10,6 +11,7 @@ import mcjty.rftoolsbuilder.keys.KeyBindings;
 import mcjty.rftoolsbuilder.keys.KeyInputHandler;
 import mcjty.rftoolsbuilder.modules.builder.BuilderModule;
 import mcjty.rftoolsbuilder.modules.builder.blocks.SupportBlock;
+import mcjty.rftoolsbuilder.modules.builder.client.BuilderHighlightRenderer;
 import java.util.List;
 
 public class ClientSetup implements ClientModInitializer {
@@ -19,6 +21,7 @@ public class ClientSetup implements ClientModInitializer {
     @Override
     public void onInitializeClient() {
         ClientCommandHandler.registerCommands();
+        LevelRenderEvents.COLLECT_SUBMITS.register(BuilderHighlightRenderer::render);
         ClientNetworking.register();
         KeyBindings.init();
         ClientTickEvents.START_CLIENT_TICK.register(client -> KeyInputHandler.onKeyInput());
