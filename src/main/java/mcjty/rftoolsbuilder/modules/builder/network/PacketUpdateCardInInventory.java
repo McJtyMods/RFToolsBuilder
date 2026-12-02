@@ -72,12 +72,8 @@ public record PacketUpdateCardInInventory(BlockPos pos, int slotIndex, ItemStack
             ShapeCardData edited = stack.getOrDefault(component, ShapeCardData.DEFAULT);
             ShapeCardData data = current.getOrDefault(component, ShapeCardData.DEFAULT);
             ItemStack updated = current.copy();
-            updated.set(component, data.withShape(edited.shape())
-                    .withSolid(edited.solid())
-                    .withDimension(edited.dimensions().dimension())
-                    .withOffset(edited.dimensions().offset())
-                    .withVoiding(edited.voiding())
-                    .withTagMatching(edited.tagMatching()));
+            boolean compositionOutput = tile instanceof ComposerTileEntity && slotIndex == ComposerTileEntity.SLOT_OUT;
+            updated.set(component, data.withCardEdits(edited, !compositionOutput));
             if (tile instanceof BuilderTileEntity builder) {
                 builder.applyShapeCardEdit(updated);
             } else {
