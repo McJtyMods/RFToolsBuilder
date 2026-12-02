@@ -7,15 +7,12 @@ import mcjty.lib.typed.Key;
 import mcjty.lib.typed.Type;
 import mcjty.lib.typed.TypedMap;
 import mcjty.rftoolsbuilder.RFToolsBuilder;
+import mcjty.rftoolsbuilder.modules.builder.items.ShapeCardItem;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.world.InteractionHand;
-import net.minecraftforge.network.NetworkEvent;
-
-import java.util.function.Supplier;
 
 /**
  * This is a packet that can be used to update the NBT on the held item of a player.
@@ -46,30 +43,21 @@ public record PacketUpdateNBTShapeCard(TypedMap args) implements CustomPacketPay
         ctx.workHandler().submitAsync(() -> {
             ctx.player().ifPresent(playerEntity -> {
                 ItemStack heldItem = playerEntity.getItemInHand(InteractionHand.MAIN_HAND);
-                if (heldItem.isEmpty()) {
+                if (!(heldItem.getItem() instanceof ShapeCardItem)) {
                     return;
                 }
-                CompoundTag tagCompound = heldItem.getTag();
-                if (tagCompound == null) {
-                    tagCompound = new CompoundTag();
-                    heldItem.setTag(tagCompound);
-                }
+                CompoundTag edits = new CompoundTag();
                 for (Key<?> akey : args.getKeys()) {
                     String key = akey.name();
                     if (Type.STRING.equals(akey.type())) {
-                        tagCompound.putString(key, (String) args.get(akey));
+                        edits.putString(key, (String) args.get(akey));
                     } else if (Type.INTEGER.equals(akey.type())) {
-                        tagCompound.putInt(key, (Integer) args.get(akey));
-                    } else if (Type.DOUBLE.equals(akey.type())) {
-                        tagCompound.putDouble(key, (Double) args.get(akey));
+                        edits.putInt(key, (Integer) args.get(akey));
                     } else if (Type.BOOLEAN.equals(akey.type())) {
-                        tagCompound.putBoolean(key, (Boolean) args.get(akey));
-                    } else if (Type.BLOCKPOS.equals(akey.type())) {
-                        throw new RuntimeException("BlockPos not supported for PacketUpdateNBTItem!");
-                    } else if (Type.ITEMSTACK.equals(akey.type())) {
-                        throw new RuntimeException("ItemStack not supported for PacketUpdateNBTItem!");
+                        edits.putBoolean(key, (Boolean) args.get(akey));
                     }
                 }
+                PacketUpdateNBTItemInventoryShape.applyCardEdits(heldItem, edits, false);
             });
         });
     }

@@ -23,6 +23,7 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.NbtIo;
 import net.minecraft.nbt.NbtUtils;
+import net.minecraft.nbt.Tag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.tags.BlockTags;
@@ -66,7 +67,7 @@ public class ShapeCardItem extends Item implements INBTPreservingIngredient, ITo
                             stack -> {
                                 CompoundTag card = stack.getTag();
                                 if (card != null) {
-                                    ListTag children = card.getList("children", net.minecraft.nbt.Tag.TAG_COMPOUND);
+                                    ListTag children = card.getList("children", Tag.TAG_COMPOUND);
                                     return Integer.toString(children.size());
                                 }
                                 return "<none>";
@@ -439,6 +440,15 @@ public class ShapeCardItem extends Item implements INBTPreservingIngredient, ITo
         return shape;
     }
 
+    public static boolean canSelectShape(ItemStack stack, Shape shape) {
+        CompoundTag tag = stack.getTag();
+        return switch (shape) {
+            case SHAPE_SCAN -> tag != null && tag.getInt("scanid") != 0;
+            case SHAPE_COMPOSITION -> tag != null && tag.contains("children", Tag.TAG_LIST);
+            default -> true;
+        };
+    }
+
     public static boolean isSolid(ItemStack stack) {
         if (stack.isEmpty()) {
             return true;
@@ -492,7 +502,7 @@ public class ShapeCardItem extends Item implements INBTPreservingIngredient, ITo
         }
         if (shape == Shape.SHAPE_COMPOSITION) {
             // See if there is a scan in the composition that has a scan id
-            ListTag children = tagCompound.getList("children", net.minecraft.nbt.Tag.TAG_COMPOUND);
+            ListTag children = tagCompound.getList("children", Tag.TAG_COMPOUND);
             for (int i = 0 ; i < children.size() ; i++) {
                 CompoundTag childTag = children.getCompound(i);
                 int id = getScanIdRecursive(childTag);

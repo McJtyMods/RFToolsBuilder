@@ -8,12 +8,12 @@ import mcjty.rftoolsbuilder.RFToolsBuilder;
 import mcjty.rftoolsbuilder.modules.builder.blocks.BuilderTileEntity;
 import mcjty.rftoolsbuilder.modules.builder.items.ShapeCardItem;
 import mcjty.rftoolsbuilder.modules.scanner.blocks.ComposerTileEntity;
+import mcjty.rftoolsbuilder.shapes.Shape;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 
@@ -58,6 +58,22 @@ public record PacketUpdateNBTItemInventoryShape(BlockPos pos, int slotIndex, Com
         return ID;
     }
 
+    static void applyCardEdits(ItemStack card, CompoundTag edits, boolean compositionOutput) {
+        for (String key : EDITABLE_TAGS) {
+            Tag value = edits.get(key);
+            if (value == null) {
+                continue;
+            }
+            if ("shape".equals(key)) {
+                Shape shape = Shape.getShape(edits.getString(key));
+                if (compositionOutput || shape == null || !ShapeCardItem.canSelectShape(card, shape)) {
+                    continue;
+                }
+            }
+            card.getOrCreateTag().put(key, value.copy());
+        }
+    }
+
     public void handle(PlayPayloadContext ctx) {
         ctx.workHandler().submitAsync(() -> ctx.player().ifPresent(player -> {
             Level world = player.getCommandSenderWorld();
@@ -76,13 +92,8 @@ public record PacketUpdateNBTItemInventoryShape(BlockPos pos, int slotIndex, Com
                 return;
             }
             ItemStack updated = current.copy();
-            CompoundTag tag = updated.getOrCreateTag();
-            for (String key : EDITABLE_TAGS) {
-                Tag value = tagCompound.get(key);
-                if (value != null) {
-                    tag.put(key, value.copy());
-                }
-            }
+            boolean compositionOutput = tile instanceof ComposerTileEntity && slotIndex == ComposerTileEntity.SLOT_OUT;
+            applyCardEdits(updated, tagCompound, compositionOutput);
             if (tile instanceof BuilderTileEntity builder) {
                 builder.applyShapeCardEdit(updated);
             } else {

@@ -17,7 +17,11 @@ public enum Shape {
     SHAPE_HEART("Heart", Formulas.FormulaHeart::new),
     SHAPE_CONE("Cone", Formulas.FormulaCone::new),
     SHAPE_COMPOSITION("Composition", Formulas.FormulaComposition::new),
-    SHAPE_SCAN("Scan", Formulas.FormulaScan::new);
+    SHAPE_SCAN("Scan", Formulas.FormulaScan::new),
+    SHAPE_ARCH("Arch", Formulas.FormulaArch::new),
+    SHAPE_GABLE_ROOF("Gable Roof", Formulas.FormulaGableRoof::new),
+    SHAPE_HEXAGONAL_PRISM("Hexagonal Prism", Formulas.FormulaHexagonalPrism::new),
+    SHAPE_WEDGE("Wedge", Formulas.FormulaWedge::new);
 
     private final String description;
     private final Supplier<IFormula> formulaFactory;
