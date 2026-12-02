@@ -3,6 +3,7 @@ package mcjty.rftoolsbuilder.setup;
 
 import mcjty.rftoolsbuilder.keys.KeyBindings;
 import mcjty.rftoolsbuilder.keys.KeyInputHandler;
+import mcjty.rftoolsbuilder.modules.builder.client.BuilderHighlightRenderer;
 import mcjty.rftoolsbuilder.modules.builder.BuilderModule;
 import mcjty.rftoolsbuilder.modules.builder.blocks.SupportBlock;
 import net.neoforged.neoforge.client.event.RegisterColorHandlersEvent;
@@ -21,6 +22,7 @@ public class ClientSetup {
             ClientCommandHandler.registerCommands();
         });
         NeoForge.EVENT_BUS.register(new KeyInputHandler());
+        NeoForge.EVENT_BUS.addListener(BuilderHighlightRenderer::render);
     }
     
     public static void registerKeyBinds(RegisterKeyMappingsEvent event) {

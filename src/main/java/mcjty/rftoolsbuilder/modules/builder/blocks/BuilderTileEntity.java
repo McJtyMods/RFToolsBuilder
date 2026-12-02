@@ -96,7 +96,6 @@ import net.neoforged.neoforge.fluids.FluidStack;
 import net.neoforged.neoforge.fluids.capability.IFluidHandler;
 import net.neoforged.neoforge.items.IItemHandler;
 import net.neoforged.neoforge.items.ItemHandlerHelper;
-import net.neoforged.neoforge.server.ServerLifecycleHooks;
 import org.apache.commons.lang3.StringUtils;
 import org.apache.commons.lang3.Validate;
 import org.apache.commons.lang3.tuple.Pair;
@@ -130,9 +129,7 @@ public class BuilderTileEntity extends TickingTileEntity implements IHudSupport 
     // For usage in the gui
     private static int currentLevel = 0;
 
-    // Client-side
-    private int scanLocCnt = 0;
-    private static Map<BlockPos, Pair<Long, BlockPos>> scanLocClient = new HashMap<>();
+    private long nextHighlightTick;
 
     private int collectCounter = BuilderConfiguration.collectTimer.get();
     private int collectXP = 0;
@@ -773,10 +770,6 @@ public class BuilderTileEntity extends TickingTileEntity implements IHudSupport 
             return;
         }
 
-        if (isHilightMode()) {
-            updateHilight();
-        }
-
         if (isShapeCard()) {
             if (!isMachineEnabled()) {
                 chunkUnload();
@@ -814,25 +807,21 @@ public class BuilderTileEntity extends TickingTileEntity implements IHudSupport 
         setData(BuilderModule.BUILDER_DATA, data);
     }
 
-    private void updateHilight() {
-        scanLocCnt--;
-        if (scanLocCnt <= 0) {
-            scanLocCnt = 5;
-            BuilderData data = getData(BuilderModule.BUILDER_DATA);
-            int x = data.scan().getX();
-            int y = data.scan().getY();
-            int z = data.scan().getZ();
-            double sqradius = 30 * 30;
-            for (ServerPlayer player : ServerLifecycleHooks.getCurrentServer().getPlayerList().getPlayers()) {
-                if (Objects.equals(player.level().dimension(), level.dimension())) {
-                    double d0 = x - player.getX();
-                    double d1 = y - player.getY();
-                    double d2 = z - player.getZ();
-                    if (d0 * d0 + d1 * d1 + d2 * d2 < sqradius) {
-                        RFToolsBuilderMessages.sendToClient(player, ClientCommandHandler.CMD_POSITION_TO_CLIENT,
-                                TypedMap.builder().put(ClientCommandHandler.PARAM_POS, getBlockPos()).put(ClientCommandHandler.PARAM_SCAN, data.scan()));
-                    }
-                }
+    private void updateHighlight(Level world, BlockPos target) {
+        if (!(world instanceof ServerLevel serverLevel) || !isHilightMode()) {
+            return;
+        }
+        long tick = level.getGameTime();
+        if (tick < nextHighlightTick) {
+            return;
+        }
+        nextHighlightTick = tick + 5;
+
+        for (ServerPlayer player : serverLevel.players()) {
+            if (target.distToCenterSqr(player.getX(), player.getY(), player.getZ()) < 30 * 30) {
+                RFToolsBuilderMessages.sendToClient(player, ClientCommandHandler.CMD_POSITION_TO_CLIENT,
+                        TypedMap.builder().put(ClientCommandHandler.PARAM_POS, getBlockPos())
+                                .put(ClientCommandHandler.PARAM_SCAN, target.immutable()));
             }
         }
     }
@@ -1024,6 +1013,7 @@ public class BuilderTileEntity extends TickingTileEntity implements IHudSupport 
             }
             Map<BlockPos, BlockState> blocks = getCachedBlocks(new ChunkPos(data.scan().getX() >> 4, data.scan().getZ() >> 4));
             if (blocks.containsKey(data.scan())) {
+                updateHighlight(level, data.scan());
                 BlockState state = blocks.get(data.scan());
                 Pair<BuilderData, Boolean> result = handleSingleBlock(data, state);
                 data = result.getLeft();
@@ -1466,6 +1456,7 @@ public class BuilderTileEntity extends TickingTileEntity implements IHudSupport 
     private BuilderData handleBlock(BuilderData data, Level world) {
         BlockPos srcPos = data.scan();
         BlockPos destPos = sourceToDest(data.scan());
+        updateHighlight(world, srcPos);
         int x = data.scan().getX();
         int y = data.scan().getY();
         int z = data.scan().getZ();
@@ -2233,25 +2224,6 @@ public class BuilderTileEntity extends TickingTileEntity implements IHudSupport 
         return false;
     }
 
-
-    public static void setScanLocationClient(BlockPos tePos, BlockPos scanPos) {
-        scanLocClient.put(tePos, Pair.of(System.currentTimeMillis(), scanPos));
-    }
-
-    public static Map<BlockPos, Pair<Long, BlockPos>> getScanLocClient() {
-        if (scanLocClient.isEmpty()) {
-            return scanLocClient;
-        }
-        Map<BlockPos, Pair<Long, BlockPos>> scans = new HashMap<>();
-        long time = System.currentTimeMillis();
-        for (Map.Entry<BlockPos, Pair<Long, BlockPos>> entry : scanLocClient.entrySet()) {
-            if (entry.getValue().getKey() + 10000 > time) {
-                scans.put(entry.getKey(), entry.getValue());
-            }
-        }
-        scanLocClient = scans;
-        return scanLocClient;
-    }
 
     private BuilderData nextLocation(BuilderData data) {
         if (data.scan() != null) {

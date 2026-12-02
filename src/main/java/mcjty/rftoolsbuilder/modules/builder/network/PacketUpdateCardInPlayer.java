@@ -1,6 +1,8 @@
 package mcjty.rftoolsbuilder.modules.builder.network;
 
 import mcjty.rftoolsbuilder.RFToolsBuilder;
+import mcjty.rftoolsbuilder.modules.builder.BuilderModule;
+import mcjty.rftoolsbuilder.modules.builder.data.ShapeCardData;
 import mcjty.rftoolsbuilder.modules.builder.items.ShapeCardItem;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
@@ -24,10 +26,6 @@ public record PacketUpdateCardInPlayer(ItemStack stack) implements CustomPacketP
         return new PacketUpdateCardInPlayer(stack);
     }
 
-    private boolean isValidItem(ItemStack stack) {
-        return stack.getItem() instanceof ShapeCardItem;
-    }
-
     @Override
     public Type<? extends CustomPacketPayload> type() {
         return TYPE;
@@ -37,13 +35,14 @@ public record PacketUpdateCardInPlayer(ItemStack stack) implements CustomPacketP
         ctx.enqueueWork(() -> {
             Player player = ctx.player();
             ItemStack heldItem = player.getItemInHand(InteractionHand.MAIN_HAND);
-            if (heldItem.isEmpty()) {
+            if (!(heldItem.getItem() instanceof ShapeCardItem) || !heldItem.is(stack.getItem())) {
                 return;
             }
-            // To avoid people messing with packets
-            if (isValidItem(heldItem) && isValidItem(this.stack)) {
-                player.setItemInHand(InteractionHand.MAIN_HAND, this.stack);
-            }
+
+            var component = BuilderModule.ITEM_SHAPECARD_DATA.get();
+            ShapeCardData edited = stack.getOrDefault(component, ShapeCardData.DEFAULT);
+            ShapeCardData data = heldItem.getOrDefault(component, ShapeCardData.DEFAULT);
+            heldItem.set(component, data.withCardEdits(edited, true));
         });
     }
 }
