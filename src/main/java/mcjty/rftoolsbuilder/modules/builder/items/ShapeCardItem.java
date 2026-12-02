@@ -364,6 +364,10 @@ public class ShapeCardItem extends Item implements IComponentsToPreserve, IToolt
         return card.getOrDefault(BuilderModule.ITEM_SHAPECARD_DATA.get(), ShapeCardData.DEFAULT).shape();
     }
 
+    public static boolean canSelectShape(ItemStack card, Shape shape) {
+        return card.getOrDefault(BuilderModule.ITEM_SHAPECARD_DATA.get(), ShapeCardData.DEFAULT).canSelectShape(shape);
+    }
+
     public static boolean isSolid(ItemStack card) {
         if (card.isEmpty()) {
             return true;

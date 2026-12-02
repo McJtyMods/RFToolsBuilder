@@ -3,6 +3,7 @@ package mcjty.rftoolsbuilder.modules.builder.client;
 import com.mojang.blaze3d.platform.InputConstants;
 import java.util.List;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 import mcjty.lib.base.StyleConfig;
 import mcjty.lib.client.GuiTools;
 import mcjty.lib.client.RenderHelper;
@@ -165,22 +166,19 @@ public class GuiShapeCard extends BaseScreen implements IShapeParentGui, IKeyRec
 
         getShapeRenderer().initView(getPreviewLeft(), guiTop);
 
-        shapeLabel = new ChoiceLabel().desiredWidth(100).desiredHeight(16).choices(
-                Shape.SHAPE_BOX.getDescription(),
-                Shape.SHAPE_TOPDOME.getDescription(),
-                Shape.SHAPE_BOTTOMDOME.getDescription(),
-                Shape.SHAPE_SPHERE.getDescription(),
-                Shape.SHAPE_CYLINDER.getDescription(),
-                Shape.SHAPE_CAPPEDCYLINDER.getDescription(),
-                Shape.SHAPE_PRISM.getDescription(),
-                Shape.SHAPE_TORUS.getDescription(),
-                Shape.SHAPE_CONE.getDescription(),
-                Shape.SHAPE_HEART.getDescription(),
-                Shape.SHAPE_COMPOSITION.getDescription(),
-                Shape.SHAPE_SCAN.getDescription()
-        ).event((newChoice) -> updateSettings());
+        String[] shapeChoices = Stream.of(
+                Shape.SHAPE_BOX, Shape.SHAPE_TOPDOME, Shape.SHAPE_BOTTOMDOME, Shape.SHAPE_SPHERE,
+                Shape.SHAPE_CYLINDER, Shape.SHAPE_CAPPEDCYLINDER, Shape.SHAPE_PRISM, Shape.SHAPE_TORUS,
+                Shape.SHAPE_CONE, Shape.SHAPE_HEART, Shape.SHAPE_ARCH, Shape.SHAPE_GABLE_ROOF,
+                Shape.SHAPE_HEXAGONAL_PRISM, Shape.SHAPE_WEDGE, Shape.SHAPE_COMPOSITION, Shape.SHAPE_SCAN
+        ).filter(shape -> ShapeCardItem.canSelectShape(heldItem, shape))
+                .map(Shape::getDescription)
+                .toArray(String[]::new);
+        shapeLabel = new ChoiceLabel().desiredWidth(100).desiredHeight(16).choices(shapeChoices)
+                .event((newChoice) -> updateSettings());
 
-        if (blockCard != null && blockCard.compositionOutput()) {
+        boolean compositionOutput = blockCard != null && blockCard.compositionOutput();
+        if (compositionOutput) {
             shapeLabel.enabled(false);
         }
 
@@ -191,8 +189,12 @@ public class GuiShapeCard extends BaseScreen implements IShapeParentGui, IKeyRec
 
         Panel shapePanel = horizontal().children(shapeLabel, solidLabel);
 
-        Shape shape = blockCard != null && blockCard.compositionOutput()
-                ? Shape.SHAPE_COMPOSITION : ShapeCardItem.getShape(heldItem);
+        Shape shape = compositionOutput ? Shape.SHAPE_COMPOSITION : ShapeCardItem.getShape(heldItem);
+        if (!compositionOutput && !ShapeCardItem.canSelectShape(heldItem, shape)) {
+            shapeLabel.choiceTooltip(shape.getDescription(), shape.isScan()
+                    ? "Use a Scanner to link this card to a scan"
+                    : "Use a Composer to link this card to a composition");
+        }
         shapeLabel.choice(shape.getDescription());
         boolean solid = ShapeCardItem.isSolid(heldItem);
         solidLabel.choice(solid ? "Solid" : "Hollow");
