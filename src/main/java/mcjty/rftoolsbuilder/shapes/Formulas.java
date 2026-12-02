@@ -706,6 +706,114 @@ public class Formulas {
         }
     }
 
+    private abstract static class BoundedFormula implements IFormula {
+        private int minZ;
+        protected int minX;
+        protected int minY;
+        protected int width;
+        protected int height;
+        protected int depth;
+
+        @Override
+        public void setup(Level world, BlockPos thisCoord, BlockPos dimension, BlockPos offset, ItemStack card) {
+            width = dimension.getX();
+            height = dimension.getY();
+            depth = dimension.getZ();
+            minX = thisCoord.getX() + offset.getX() - width / 2;
+            minY = thisCoord.getY() + offset.getY() - height / 2;
+            minZ = thisCoord.getZ() + offset.getZ() - depth / 2;
+        }
+
+        @Override
+        public final boolean isInside(int x, int y, int z) {
+            int localX = x - minX;
+            int localY = y - minY;
+            int localZ = z - minZ;
+            return localX >= 0 && localX < width && localY >= 0 && localY < height && localZ >= 0 && localZ < depth
+                    && isInsideBounds(localX, localY, localZ);
+        }
+
+        protected abstract boolean isInsideBounds(int x, int y, int z);
+    }
+
+    static class FormulaArch extends BoundedFormula {
+        private int[] columnTops;
+        private int thickness;
+
+        @Override
+        public void setup(Level world, BlockPos thisCoord, BlockPos dimension, BlockPos offset, ItemStack card) {
+            super.setup(world, thisCoord, dimension, offset, card);
+            int halfSpan = Math.max(0, (width - 1) / 2);
+            int rise = Math.min(halfSpan, (height - 1) / 2);
+            int springline = height - 1 - rise;
+            thickness = Math.max(1, Math.min(width, height) / 6);
+            columnTops = new int[halfSpan + 1];
+            for (int distance = 0; distance <= halfSpan; distance++) {
+                double fraction = (double) distance / Math.max(1, halfSpan);
+                columnTops[distance] = springline + (int) (rise * Math.sqrt(1 - fraction * fraction));
+            }
+        }
+
+        @Override
+        protected boolean isInsideBounds(int x, int y, int z) {
+            int distance = distanceFromMiddle(x, width);
+            int openingEdge = distance + thickness;
+            // Inset the opening from the sides and top so the stepped arch stays connected.
+            return y <= columnTops[distance]
+                    && (openingEdge >= columnTops.length || y + thickness > columnTops[openingEdge]);
+        }
+    }
+
+    static class FormulaGableRoof extends BoundedFormula {
+
+        @Override
+        protected boolean isInsideBounds(int x, int y, int z) {
+            int run = Math.min(x, width - 1 - x);
+            int halfSpan = (width - 1) / 2;
+            return (long) y * halfSpan <= (long) run * (height - 1);
+        }
+
+        @Override
+        public boolean isBorder(int x, int y, int z) {
+            if (!isInside(x, y, z)) {
+                return false;
+            }
+            // In hollow mode, expose the stepped slopes and leave the underside and gable ends open.
+            int halfSpan = (width - 1) / 2;
+            if (halfSpan == 0) {
+                return y - minY == height - 1;
+            }
+            int localX = x - minX;
+            int run = Math.min(localX, width - 1 - localX);
+            int lowerRun = Math.max(0, run - 1);
+            return y - minY >= (long) lowerRun * (height - 1) / halfSpan;
+        }
+    }
+
+    static class FormulaHexagonalPrism extends BoundedFormula {
+
+        @Override
+        protected boolean isInsideBounds(int x, int y, int z) {
+            int halfWidth = (width - 1) / 2;
+            int halfDepth = (depth - 1) / 2;
+            int dx = distanceFromMiddle(x, width);
+            int dz = distanceFromMiddle(z, depth);
+            return (long) dx * halfDepth <= 2L * (halfDepth - dz) * halfWidth;
+        }
+    }
+
+    static class FormulaWedge extends BoundedFormula {
+
+        @Override
+        protected boolean isInsideBounds(int x, int y, int z) {
+            return (long) y * (width - 1) <= (long) x * (height - 1);
+        }
+    }
+
+    private static int distanceFromMiddle(int coordinate, int size) {
+        return (size - 1) / 2 - Math.min(coordinate, size - 1 - coordinate);
+    }
+
     private static float squaredDistance3D(float cx, float cy, float cz, float x1, float y1, float z1, float dx2, float dy2, float dz2) {
         return (x1 - cx) * (x1 - cx) / dx2 + (y1 - cy) * (y1 - cy) / dy2 + (z1 - cz) * (z1 - cz) / dz2;
     }

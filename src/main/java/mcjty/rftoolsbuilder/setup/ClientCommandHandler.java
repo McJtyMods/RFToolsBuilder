@@ -3,12 +3,10 @@ package mcjty.rftoolsbuilder.setup;
 import mcjty.lib.McJtyLib;
 import mcjty.lib.typed.Key;
 import mcjty.lib.typed.Type;
-import mcjty.lib.varia.SafeClientTools;
 import mcjty.rftoolsbuilder.RFToolsBuilder;
-import mcjty.rftoolsbuilder.modules.builder.blocks.BuilderTileEntity;
+import mcjty.rftoolsbuilder.modules.builder.client.BuilderHighlightRenderer;
 import mcjty.rftoolsbuilder.shapes.ScanDataManagerClient;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.core.BlockPos;
 
 import java.util.List;
@@ -49,12 +47,7 @@ public class ClientCommandHandler {
 //            return true;
 //        });
         McJtyLib.registerClientCommand(RFToolsBuilder.MODID, CMD_POSITION_TO_CLIENT, (player, arguments) -> {
-            BlockPos tePos = arguments.get(PARAM_POS);
-            BlockPos scanPos = arguments.get(PARAM_SCAN);
-            BlockEntity te = SafeClientTools.getClientWorld().getBlockEntity(tePos);
-            if (te instanceof BuilderTileEntity) {
-                BuilderTileEntity.setScanLocationClient(tePos, scanPos);
-            }
+            BuilderHighlightRenderer.update(arguments.get(PARAM_POS), arguments.get(PARAM_SCAN));
             return true;
         });
     }

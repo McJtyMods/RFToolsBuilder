@@ -17,7 +17,15 @@
     },
     {
       "type": "text",
-      "text": "Right-click the card to edit shapes such as box, sphere, cylinder, cone, torus, prism, scan, or composition. Sneak-use can help select positions in the world."
+      "text": "Right-click the card to edit its shape. Sneak-use can help select positions in the world.$(br2)Use the Scanner or Composer to link a card. Scan and Composition become available in the shape picker once the card has the matching link."
+    },
+    {
+      "type": "text",
+      "text": "$(thing)Arch$() has a rounded top and an open passage along Z. X sets the span and Y sets the height.$(br2)$(thing)Gable Roof$() has a ridge along Z. X sets the span and Y sets the rise. Hollow mode builds just the slopes."
+    },
+    {
+      "type": "text",
+      "text": "$(thing)Hexagonal Prism$() has a six-sided footprint sized by X and Z. Y sets the height.$(br2)$(thing)Wedge$() rises toward positive X. X sets the run, Y sets the rise, and Z sets the width."
     }
   ]
 }
