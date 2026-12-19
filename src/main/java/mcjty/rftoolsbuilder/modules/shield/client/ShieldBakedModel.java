@@ -54,14 +54,17 @@ public class ShieldBakedModel extends AbstractDynamicBakedModel {
     @Override
     public void collectParts(BlockAndTintGetter world, BlockPos pos,
             BlockState state, RandomSource random, List<BlockStateModelPart> parts) {
+        // A renderer can request model parts without a shield block state.
+        ShieldRenderingMode mode = state.getValueOrElse(ShieldingBlock.RENDER_MODE, ShieldRenderingMode.INVISIBLE);
+        if (mode == ShieldRenderingMode.INVISIBLE) {
+            return;
+        }
         var shield = world.getBlockEntity(pos) instanceof ShieldingTileEntity te ? te : null;
         ShieldRenderData renderData = shield == null ? null : shield.getRenderData();
         if (renderData == null) {
             renderData = ShieldingTileEntity.DEFAULT_RENDER_DATA;
         }
         initTextures();
-        ShieldRenderingMode mode = state.getValue(ShieldingBlock.RENDER_MODE);
-        if (mode == ShieldRenderingMode.INVISIBLE) return;
         if (mode == ShieldRenderingMode.MIMIC) {
             BlockState mimic = shield == null ? null : shield.getMimic();
             if (mimic != null && !(mimic.getBlock() instanceof ShieldingBlock)) {
@@ -82,7 +85,8 @@ public class ShieldBakedModel extends AbstractDynamicBakedModel {
     @Override
     public void emitQuads(QuadEmitter emitter, BlockAndTintGetter world, BlockPos pos, BlockState state,
                           RandomSource random, Predicate<Direction> cullTest) {
-        if (state.getValue(ShieldingBlock.RENDER_MODE) == ShieldRenderingMode.MIMIC) {
+        ShieldRenderingMode mode = state.getValueOrElse(ShieldingBlock.RENDER_MODE, ShieldRenderingMode.INVISIBLE);
+        if (mode == ShieldRenderingMode.MIMIC) {
             if (world.getBlockEntity(pos) instanceof ShieldingTileEntity shield) {
                 BlockState mimic = shield.getMimic();
                 if (mimic != null && !(mimic.getBlock() instanceof ShieldingBlock)) {
