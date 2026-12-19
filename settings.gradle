@@ -12,20 +12,15 @@ plugins {
 }
 
 // Until RFToolsBase Fabric is published, use its sibling source checkout standalone.
-if (file('../RFToolsBase_fabric/build.gradle').isFile()) {
-    include 'RFToolsBase'
-    project(':RFToolsBase').projectDir = file('../RFToolsBase_fabric')
+def localMods = ['RFToolsBase', 'McJtyLib', 'TheOneProbe']
+if (providers.gradleProperty('builderPortTests').isPresent()) {
+    localMods.add('ModXNet')
 }
-
-// Use matching local library sources when developing this port standalone.
-['McJtyLib', 'TheOneProbe'].each { mod ->
-    if (file("../${mod}_fabric/build.gradle").isFile()) {
+localMods.each { mod ->
+    def candidates = [file("../${mod}"), file("../${mod}_fabric")]
+    def checkout = candidates.find { new File(it, 'build.gradle').isFile() }
+    if (checkout != null) {
         include mod
-        project(":${mod}").projectDir = file("../${mod}_fabric")
+        project(":${mod}").projectDir = checkout
     }
-}
-
-if (providers.gradleProperty('builderPortTests').isPresent() && file('../ModXNet_fabric/build.gradle').isFile()) {
-    include 'ModXNet'
-    project(':ModXNet').projectDir = file('../ModXNet_fabric')
 }

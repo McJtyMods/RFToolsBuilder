@@ -11,7 +11,7 @@ Use the included Gradle wrapper and Java 25:
 ./gradlew runDatagen
 ```
 
-The matching `Multi_fabric` workspace includes this sibling checkout as `:RFToolsBuilder`. Build there with `./gradlew :RFToolsBuilder:build` or launch all included mods with `./gradlew :workspace:runClient`.
+The parent workspace includes this checkout as `:RFToolsBuilder`. Build there with `./gradlew :RFToolsBuilder:build` or launch all included mods with `./gradlew :workspace:runClient`.
 
 Build scripts use the root workspace script, sibling `../Multi_fabric/gradletools.gradle`, or nested parent script before falling back to the remote `26.3_fabric` script. Standalone settings include matching sibling McJtyLib, RFToolsBase, and TheOneProbe sources when available; published Fabric artifacts are the fallback when the sources are absent. Isolated CI must select an available RFToolsBase Fabric artifact with `-Prftoolsbase_version=<artifact-version>`. Generated resources belong in `src/generated/resources`.
 
