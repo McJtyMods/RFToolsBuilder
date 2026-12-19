@@ -12,8 +12,8 @@ plugins {
 }
 
 // Use the local base mod when available; otherwise keep the shared Maven fallback.
-def localBase = file('../RFToolsBase_neo')
-if (new File(localBase, 'build.gradle').isFile()) {
+def localBase = [file('../RFToolsBase'), file('../RFToolsBase_neo')].find { new File(it, 'build.gradle').isFile() }
+if (localBase != null) {
     include 'RFToolsBase'
     project(':RFToolsBase').projectDir = localBase
 }
