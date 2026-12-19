@@ -50,14 +50,17 @@ public class ShieldBakedModel extends AbstractDynamicBakedModel {
     @Override
     public void collectParts(BlockAndTintGetter world, BlockPos pos,
             BlockState state, RandomSource random, List<BlockStateModelPart> parts) {
+        // A renderer can request model parts without a shield block state.
+        ShieldRenderingMode mode = state.getValueOrElse(ShieldingBlock.RENDER_MODE, ShieldRenderingMode.INVISIBLE);
+        if (mode == ShieldRenderingMode.INVISIBLE) {
+            return;
+        }
         var modelData = world.getModelData(pos);
         ShieldRenderData renderData = modelData.get(ShieldingTileEntity.RENDER_DATA);
         if (renderData == null) {
             renderData = ShieldingTileEntity.DEFAULT_RENDER_DATA;
         }
         initTextures();
-        ShieldRenderingMode mode = state.getValue(ShieldingBlock.RENDER_MODE);
-        if (mode == ShieldRenderingMode.INVISIBLE) return;
         if (mode == ShieldRenderingMode.MIMIC) {
             BlockState mimic = modelData.get(ShieldingTileEntity.MIMIC);
             if (mimic != null && !(mimic.getBlock() instanceof ShieldingBlock)) {
