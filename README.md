@@ -7,8 +7,8 @@ The Builder, Shield, Scanner, Projector, Composer, and Mover, ported from `1.21_
 Use Java 25 and the checked-in Gradle wrapper. The matching MultiWorkspace `gradletools.gradle` supplies dependencies, runs, datagen, and publishing settings. Integrated, sibling `../Multi_neo`, nested parent, and remote `26.1.2_neo` script layouts are supported.
 
 - Standalone: `./gradlew build`.
-- From `../Multi_neo`: `./gradlew :RFToolsBuilder:build :workspace:classes`.
-- Regenerate resources: `./gradlew :RFToolsBuilder:runClientData` from Multi_neo.
+- From the workspace root: `./gradlew :RFToolsBuilder:build :workspace:classes`.
+- Regenerate resources: `./gradlew :RFToolsBuilder:runClientData` from the workspace root.
 - Integrated client: `./gradlew :workspace:runClient`.
 
 The dependency helpers select local projects when included and Jenkins artifacts otherwise. Standalone builds also include the sibling RFToolsBase checkout when it is available. NeoForge 26.1.2.99 matches the workspace's JEI requirement.
